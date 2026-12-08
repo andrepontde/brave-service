@@ -16,10 +16,11 @@ class Booking(Base):
         primary_key=True,
         default=uuid4,
     )
-    eventbrite_id: Mapped[str] = mapped_column(
+    eventbrite_id: Mapped[str | None] = mapped_column(
         String(255),
         unique=True,
         index=True,
+        nullable=True,
     )
     event_id: Mapped[UUID] = mapped_column(
         Uuid(as_uuid=True),

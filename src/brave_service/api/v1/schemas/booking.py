@@ -17,6 +17,12 @@ class BookingCreate(BaseModel):
     eventbrite_metadata: dict[str, Any] | None = None
 
 
+class EventRegistrationCreate(BaseModel):
+    attendee_name: str = Field(min_length=1, max_length=255)
+    attendee_email: EmailStr
+    attendee_phone: str | None = Field(default=None, max_length=50)
+
+
 class EventbriteBooking(BookingCreate):
     source: str = "eventbrite"
 
@@ -39,7 +45,7 @@ class BookingResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: UUID
-    eventbrite_id: str
+    eventbrite_id: str | None
     event_id: UUID
     attendee_name: str
     attendee_email: EmailStr
@@ -48,3 +54,13 @@ class BookingResponse(BaseModel):
     booking_reference: str
     booked_at: datetime
     eventbrite_metadata: dict[str, Any] | None
+
+
+class EventRegistrationResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    event_id: UUID
+    booking_reference: str
+    status: str
+    booked_at: datetime
