@@ -1,3 +1,5 @@
+from uuid import UUID
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
@@ -68,7 +70,7 @@ def create_event(
     response_model=EventResponse,
 )
 def get_event(
-    event_id: int,
+    event_id: UUID,
     db: Session = Depends(get_db),
     current_admin: Admin = Depends(get_current_admin),
 ) -> EventResponse:
@@ -92,7 +94,7 @@ def get_event(
     status_code=status.HTTP_200_OK,
 )
 def update_event(
-    event_id: int,
+    event_id: UUID,
     update_event: EventUpdate,
     db: Session = Depends(get_db),
     current_admin: Admin = Depends(get_current_admin),
@@ -123,7 +125,7 @@ def update_event(
     status_code=status.HTTP_204_NO_CONTENT,
 )
 def delete_event(
-    event_id: int,
+    event_id: UUID,
     db: Session = Depends(get_db),
     current_admin: Admin = Depends(get_current_admin),
 ) -> None:

@@ -2,6 +2,7 @@ import asyncio
 from datetime import datetime
 from typing import Any
 from unittest.mock import Mock
+from uuid import UUID
 
 import httpx
 from psycopg.errors import UniqueViolation
@@ -12,6 +13,9 @@ from brave_service.database.connection import get_db
 from brave_service.database.models import Admin, Event
 from brave_service.database.models.event import Event as EventModel
 from brave_service.main import app
+
+ADMIN_ID = UUID("6ab2ad01-357c-4c0e-b3df-c340da7c0e98")
+EVENT_ID = UUID("b1b8c5a5-07fc-4ccb-99e2-a7c93409e8a7")
 
 
 def event_request() -> dict[str, Any]:
@@ -44,7 +48,7 @@ async def send_create_event_request(
 	app.dependency_overrides[get_db] = override_get_db
 	if authenticated:
 		app.dependency_overrides[get_current_admin] = lambda: Admin(
-			id=1,
+			id=ADMIN_ID,
 			email="admin@example.com",
 			password_hash="unused",
 		)
@@ -75,14 +79,14 @@ def test_create_event_returns_created_event(db_session: Mock) -> None:
 	# A real database would assign this ID during refresh. This small callback
 	# gives the in-memory SQLAlchemy model the same state for response testing.
 	def assign_database_id(event: Any) -> None:
-		event.id = 42
+		event.id = EVENT_ID
 
 	db_session.refresh.side_effect = assign_database_id
 
 	response = asyncio.run(send_create_event_request(db_session, event_request()))
 
 	assert response.status_code == 201
-	assert response.json()["id"] == 42
+	assert response.json()["id"] == str(EVENT_ID)
 	assert response.json()["name"] == "Community meetup"
 	db_session.add.assert_called_once()
 	db_session.commit.assert_called_once_with()
@@ -123,7 +127,7 @@ def test_create_event_returns_server_error_for_database_failure(
 
 def event_detail() -> Event:
 	return Event(
-		id=42,
+		id=EVENT_ID,
 		eventbrite_id="event-123",
 		name="Community meetup",
 		description="An evening event",
@@ -147,7 +151,7 @@ def event_update() -> dict[str, Any]:
 async def send_event_request(
 	db_session: Mock,
 	method: str,
-	event_id: int,
+	event_id: UUID | str,
 	payload: dict[str, Any] | None = None,
 	authenticated: bool = True,
 ) -> httpx.Response:
@@ -159,7 +163,7 @@ async def send_event_request(
 	app.dependency_overrides[get_db] = override_get_db
 	if authenticated:
 		app.dependency_overrides[get_current_admin] = lambda: Admin(
-			id=1,
+			id=ADMIN_ID,
 			email="admin@example.com",
 			password_hash="unused",
 		)
@@ -188,7 +192,7 @@ def event_not_found(db_session: Mock) -> None:
 
 def test_get_event_rejects_unauthenticated_request(db_session: Mock) -> None:
 	response = asyncio.run(
-		send_event_request(db_session, "GET", 42, authenticated=False),
+		send_event_request(db_session, "GET", EVENT_ID, authenticated=False),
 	)
 
 	assert response.status_code == 401
@@ -200,11 +204,11 @@ def test_get_event_returns_event(db_session: Mock) -> None:
 		event_detail()
 	)
 
-	response = asyncio.run(send_event_request(db_session, "GET", 42))
+	response = asyncio.run(send_event_request(db_session, "GET", EVENT_ID))
 
 	assert response.status_code == 200
 	assert response.json() == {
-		"id": 42,
+		"id": str(EVENT_ID),
 		"eventbrite_id": "event-123",
 		"name": "Community meetup",
 		"description": "An evening event",
@@ -219,7 +223,7 @@ def test_get_event_returns_event(db_session: Mock) -> None:
 def test_get_event_returns_not_found(db_session: Mock) -> None:
 	event_not_found(db_session)
 
-	response = asyncio.run(send_event_request(db_session, "GET", 42))
+	response = asyncio.run(send_event_request(db_session, "GET", EVENT_ID))
 
 	assert response.status_code == 404
 	assert response.json()["detail"] == "Event not found"
@@ -233,16 +237,24 @@ def test_get_event_returns_server_error_for_database_failure(
 		"database unavailable"
 	)
 
-	response = asyncio.run(send_event_request(db_session, "GET", 42))
+	response = asyncio.run(send_event_request(db_session, "GET", EVENT_ID))
 
 	assert response.status_code == 500
 	assert response.json()["detail"] == "Unexpected error occurred while getting event"
 
 
+def test_event_routes_reject_invalid_uuid(db_session: Mock) -> None:
+	response = asyncio.run(
+		send_event_request(db_session, "GET", "not-a-uuid"),
+	)
+
+	assert response.status_code == 422
+
+
 def test_update_event_rejects_unauthenticated_request(db_session: Mock) -> None:
 	response = asyncio.run(
 		send_event_request(
-			db_session, "PUT", 42, payload=event_update(), authenticated=False
+			db_session, "PUT", EVENT_ID, payload=event_update(), authenticated=False
 		),
 	)
 
@@ -256,7 +268,7 @@ def test_update_event_returns_updated_event(db_session: Mock) -> None:
 		event
 	)
 
-	response = asyncio.run(send_event_request(db_session, "PUT", 42, payload=event_update()))
+	response = asyncio.run(send_event_request(db_session, "PUT", EVENT_ID, payload=event_update()))
 
 	assert response.status_code == 200
 	assert response.json()["name"] == "Community meetup (updated)"
@@ -270,7 +282,7 @@ def test_update_event_returns_updated_event(db_session: Mock) -> None:
 def test_update_event_returns_not_found(db_session: Mock) -> None:
 	event_not_found(db_session)
 
-	response = asyncio.run(send_event_request(db_session, "PUT", 42, payload=event_update()))
+	response = asyncio.run(send_event_request(db_session, "PUT", EVENT_ID, payload=event_update()))
 
 	assert response.status_code == 404
 	assert response.json()["detail"] == "Event not found"
@@ -286,7 +298,7 @@ def test_update_event_returns_server_error_for_database_failure(
 		event
 	)
 
-	response = asyncio.run(send_event_request(db_session, "PUT", 42, payload=event_update()))
+	response = asyncio.run(send_event_request(db_session, "PUT", EVENT_ID, payload=event_update()))
 
 	assert response.status_code == 500
 	assert response.json()["detail"] == "Unexpected error occurred while updating event"
@@ -294,7 +306,7 @@ def test_update_event_returns_server_error_for_database_failure(
 
 def test_delete_event_rejects_unauthenticated_request(db_session: Mock) -> None:
 	response = asyncio.run(
-		send_event_request(db_session, "DELETE", 42, authenticated=False),
+		send_event_request(db_session, "DELETE", EVENT_ID, authenticated=False),
 	)
 
 	assert response.status_code == 401
@@ -307,7 +319,7 @@ def test_delete_event_returns_success(db_session: Mock) -> None:
 		event
 	)
 
-	response = asyncio.run(send_event_request(db_session, "DELETE", 42))
+	response = asyncio.run(send_event_request(db_session, "DELETE", EVENT_ID))
 
 	assert response.status_code == 204
 	db_session.delete.assert_called_once_with(event)
@@ -317,7 +329,7 @@ def test_delete_event_returns_success(db_session: Mock) -> None:
 def test_delete_event_returns_not_found(db_session: Mock) -> None:
 	event_not_found(db_session)
 
-	response = asyncio.run(send_event_request(db_session, "DELETE", 42))
+	response = asyncio.run(send_event_request(db_session, "DELETE", EVENT_ID))
 
 	assert response.status_code == 404
 	assert response.json()["detail"] == "Event not found"
@@ -333,7 +345,7 @@ def test_delete_event_returns_server_error_for_database_failure(
 		event
 	)
 
-	response = asyncio.run(send_event_request(db_session, "DELETE", 42))
+	response = asyncio.run(send_event_request(db_session, "DELETE", EVENT_ID))
 
 	assert response.status_code == 500
 	assert response.json()["detail"] == "Unexpected error occurred while deleting event"

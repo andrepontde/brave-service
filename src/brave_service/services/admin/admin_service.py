@@ -1,3 +1,5 @@
+from uuid import UUID
+
 from psycopg.errors import UniqueViolation
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -37,7 +39,7 @@ class AdminService:
 		self.db.refresh(event)
 		return event
 
-	def get_event(self, event_id: int) -> Event:
+	def get_event(self, event_id: UUID) -> Event:
 		try:
 			event = self.db.query(Event).filter(Event.id == event_id).first()
 		except OSError as error:
@@ -48,7 +50,7 @@ class AdminService:
 			raise ValueError("Event not found")
 		return event
 
-	def update_event(self, event_id: int, command: UpdateEventCommand) -> Event:
+	def update_event(self, event_id: UUID, command: UpdateEventCommand) -> Event:
 		event = self.get_event(event_id)
 		if not command.name and not command.description and not command.starts_at and not command.ends_at and not command.venue and not command.status and not command.eventbrite_metadata:
 			return event
@@ -68,7 +70,7 @@ class AdminService:
 			) from error
 		return event
 
-	def delete_event(self, event_id: int) -> None:
+	def delete_event(self, event_id: UUID) -> None:
 		# Load the row through the query layer so the handler can rely on the
 		# same error handling as the other methods.
 		event = self.get_event(event_id)

@@ -1,12 +1,13 @@
 from datetime import datetime
 from typing import Any
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 
 class BookingCreate(BaseModel):
     eventbrite_id: str = Field(min_length=1, max_length=255)
-    event_id: int
+    event_id: UUID
     attendee_name: str = Field(min_length=1, max_length=255)
     attendee_email: EmailStr
     attendee_phone: str | None = Field(default=None, max_length=50)
@@ -21,7 +22,7 @@ class EventbriteBooking(BookingCreate):
 
 
 class BookingUpdate(BaseModel):
-    event_id: int | None = None
+    event_id: UUID | None = None
     attendee_name: str | None = Field(default=None, min_length=1, max_length=255)
     attendee_email: EmailStr | None = None
     attendee_phone: str | None = Field(default=None, max_length=50)
@@ -37,9 +38,9 @@ class BookingUpdate(BaseModel):
 class BookingResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    id: int
+    id: UUID
     eventbrite_id: str
-    event_id: int
+    event_id: UUID
     attendee_name: str
     attendee_email: EmailStr
     attendee_phone: str | None

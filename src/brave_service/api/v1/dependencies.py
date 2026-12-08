@@ -1,4 +1,5 @@
 from typing import Annotated
+from uuid import UUID
 
 import jwt
 from fastapi import Depends, HTTPException, status
@@ -25,7 +26,10 @@ def get_current_admin(
 
 	try:
 		payload = decode_access_token(token)
-		admin_id = int(payload["sub"])
+		subject = payload["sub"]
+		if not isinstance(subject, str):
+			raise ValueError("Invalid admin ID")
+		admin_id = UUID(subject)
 	except (jwt.InvalidTokenError, KeyError, TypeError, ValueError) as error:
 		raise credentials_exception from error
 
