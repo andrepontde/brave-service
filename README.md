@@ -60,6 +60,12 @@ a trusted machine with access to the configured database:
 uv run create-admin
 ```
 
+To update app from changes
+
+```bash
+docker compose up -d --build app
+```
+
 The command prompts for the email and password without displaying the password.
 It stores only the password hash and does not create a public registration
 endpoint.

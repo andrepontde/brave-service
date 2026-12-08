@@ -43,7 +43,7 @@ def upgrade() -> None:
     op.create_index(op.f('ix_events_eventbrite_id'), 'events', ['eventbrite_id'], unique=True)
     op.create_table('bookings',
     sa.Column('id', sa.Uuid(), nullable=False),
-    sa.Column('eventbrite_id', sa.String(length=255), nullable=False),
+    sa.Column('eventbrite_id', sa.String(length=255), nullable=True),
     sa.Column('event_id', sa.Uuid(), nullable=False),
     sa.Column('attendee_name', sa.String(length=255), nullable=False),
     sa.Column('attendee_email', sa.String(length=320), nullable=False),
