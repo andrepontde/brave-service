@@ -1,6 +1,7 @@
 
 from datetime import datetime, timezone
 from types import SimpleNamespace
+from uuid import UUID
 
 import pytest
 from pydantic import ValidationError
@@ -95,7 +96,7 @@ def test_event_update_rejects_an_empty_status() -> None:
 
 def test_event_response_reads_attributes_from_an_event_object() -> None:
 	event = SimpleNamespace(
-		id=42,
+		id=UUID("b1b8c5a5-07fc-4ccb-99e2-a7c93409e8a7"),
 		eventbrite_id="event-123",
 		name="Community meetup",
 		description=None,
@@ -108,6 +109,6 @@ def test_event_response_reads_attributes_from_an_event_object() -> None:
 
 	response = EventResponse.model_validate(event)
 
-	assert response.id == 42
+	assert response.id == UUID("b1b8c5a5-07fc-4ccb-99e2-a7c93409e8a7")
 	assert response.name == "Community meetup"
 	assert response.eventbrite_metadata == {"source": "eventbrite"}

@@ -1,3 +1,5 @@
+from uuid import UUID
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
@@ -17,7 +19,7 @@ from brave_service.services.admin.event_models import (
     DeleteEventCommand,
 )
 
-admin_router = APIRouter(
+event_router = APIRouter(
     prefix="/admin",
     tags=["admin"],
 )
@@ -36,7 +38,7 @@ def _event_not_found(detail: str) -> HTTPException:
 
 
 # Create a new event. Returns the created event.
-@admin_router.post(
+@event_router.post(
     "/event",
     response_model=EventResponse,
     status_code=status.HTTP_201_CREATED,
@@ -63,12 +65,12 @@ def create_event(
 
 
 # Fetch a single event. Returns the event.
-@admin_router.get(
+@event_router.get(
     "/event/{event_id}",
     response_model=EventResponse,
 )
 def get_event(
-    event_id: int,
+    event_id: UUID,
     db: Session = Depends(get_db),
     current_admin: Admin = Depends(get_current_admin),
 ) -> EventResponse:
@@ -86,13 +88,13 @@ def get_event(
 
 # Update an event. Partial fields are merged onto the existing row.
 # Returns the updated event.
-@admin_router.put(
+@event_router.put(
     "/event/{event_id}",
     response_model=EventResponse,
     status_code=status.HTTP_200_OK,
 )
 def update_event(
-    event_id: int,
+    event_id: UUID,
     update_event: EventUpdate,
     db: Session = Depends(get_db),
     current_admin: Admin = Depends(get_current_admin),
@@ -118,12 +120,12 @@ def update_event(
 
 
 # Delete an event.
-@admin_router.delete(
+@event_router.delete(
     "/event/{event_id}",
     status_code=status.HTTP_204_NO_CONTENT,
 )
 def delete_event(
-    event_id: int,
+    event_id: UUID,
     db: Session = Depends(get_db),
     current_admin: Admin = Depends(get_current_admin),
 ) -> None:

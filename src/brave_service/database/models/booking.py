@@ -1,7 +1,8 @@
 from datetime import datetime
 from typing import Any
+from uuid import UUID, uuid4
 
-from sqlalchemy import DateTime, ForeignKey, JSON, String
+from sqlalchemy import DateTime, ForeignKey, JSON, String, Uuid
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from ..connection import Base
@@ -10,13 +11,21 @@ from ..connection import Base
 class Booking(Base):
     __tablename__ = "bookings"
 
-    id: Mapped[int] = mapped_column(primary_key=True)
+    id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        primary_key=True,
+        default=uuid4,
+    )
     eventbrite_id: Mapped[str] = mapped_column(
         String(255),
         unique=True,
         index=True,
     )
-    event_id: Mapped[int] = mapped_column(ForeignKey("events.id"), index=True)
+    event_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("events.id"),
+        index=True,
+    )
     attendee_name: Mapped[str] = mapped_column(String(255))
     attendee_email: Mapped[str] = mapped_column(String(320))
     attendee_phone: Mapped[str | None] = mapped_column(

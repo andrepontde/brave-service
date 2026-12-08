@@ -21,7 +21,7 @@ cp .env.example .env
 # Spin up database
 docker compose up -d
 # Apply migrations
-uv run alembic upgrade head
+docker compose exec app uv run alembic upgrade head
 ```
 To create a new migration
 

@@ -6,6 +6,7 @@ from .booking import (
     EventbriteBooking,
 )
 from .event import EventCreate, EventResponse, EventUpdate
+from .info_post import InfoPostCreate, InfoPostResponse, InfoPostUpdate
 
 __all__ = [
     "AdminCreate",
@@ -18,4 +19,7 @@ __all__ = [
     "EventCreate",
     "EventResponse",
     "EventUpdate",
+    "InfoPostCreate",
+    "InfoPostResponse",
+    "InfoPostUpdate",
 ]
