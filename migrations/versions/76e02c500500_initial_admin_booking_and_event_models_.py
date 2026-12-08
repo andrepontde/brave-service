@@ -31,6 +31,7 @@ def upgrade() -> None:
     op.create_table('events',
     sa.Column('id', sa.Uuid(), nullable=False),
     sa.Column('eventbrite_id', sa.String(length=255), nullable=True),
+    sa.Column('eventbrite_url', sa.String(length=2048), nullable=True),
     sa.Column('name', sa.String(length=255), nullable=False),
     sa.Column('description', sa.Text(), nullable=True),
     sa.Column('starts_at', sa.DateTime(timezone=True), nullable=False),
