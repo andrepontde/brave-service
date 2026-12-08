@@ -70,6 +70,7 @@ The command prompts for the email and password without displaying the password.
 It stores only the password hash and does not create a public registration
 endpoint.
 
+
 To install the dev dependencies:
 
 ```bash

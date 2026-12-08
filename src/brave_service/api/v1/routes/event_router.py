@@ -37,6 +37,26 @@ def _event_not_found(detail: str) -> HTTPException:
     )
 
 
+@event_router.get(
+    "/events",
+    response_model=list[EventResponse],
+)
+def list_events(
+    db: Session = Depends(get_db),
+    current_admin: Admin = Depends(get_current_admin),
+) -> list[EventResponse]:
+    try:
+        return [
+            EventResponse.model_validate(event)
+            for event in AdminService(db).list_events()
+        ]
+    except RuntimeError as error:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=str(error),
+        ) from error
+
+
 # Create a new event. Returns the created event.
 @event_router.post(
     "/event",

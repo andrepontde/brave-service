@@ -51,6 +51,14 @@ class AdminService:
 			raise ValueError("Event not found")
 		return event
 
+	def list_events(self) -> list[Event]:
+		try:
+			return self.db.query(Event).order_by(Event.starts_at).all()
+		except (OSError, SQLAlchemyError) as error:
+			raise RuntimeError(
+				"Unexpected error occurred while listing events"
+			) from error
+
 	def update_event(self, event_id: UUID, command: UpdateEventCommand) -> Event:
 		event = self.get_event(event_id)
 		if not (

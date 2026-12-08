@@ -95,6 +95,29 @@ def test_create_event_turns_unexpected_errors_into_runtime_error(
 	db_session.refresh.assert_not_called()
 
 
+def test_list_events_orders_by_start_time(db_session: Mock) -> None:
+	events = [
+		Event(name="Earlier", starts_at=datetime(2026, 10, 1, tzinfo=timezone.utc)),
+		Event(name="Later", starts_at=datetime(2026, 11, 1, tzinfo=timezone.utc)),
+	]
+	db_session.query.return_value.order_by.return_value.all.return_value = events
+
+	result = AdminService(db_session).list_events()
+
+	assert result == events
+	db_session.query.assert_called_once_with(Event)
+	db_session.query.return_value.order_by.assert_called_once_with(Event.starts_at)
+
+
+def test_list_events_reports_database_error(db_session: Mock) -> None:
+	db_session.query.return_value.order_by.return_value.all.side_effect = OSError(
+		"database unavailable"
+	)
+
+	with pytest.raises(RuntimeError, match="listing events"):
+		AdminService(db_session).list_events()
+
+
 def test_create_info_post_adds_commits_refreshes_and_returns_post(
 	db_session: Mock,
 ) -> None:
