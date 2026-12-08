@@ -36,7 +36,7 @@ class EventRegistrationService:
             attendee_name=command.attendee_name,
             attendee_email=command.attendee_email,
             attendee_phone=command.attendee_phone,
-            status="pending",
+            status=command.status,
             booking_reference=str(booking_id),
             booked_at=datetime.now(timezone.utc),
         )

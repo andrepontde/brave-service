@@ -8,3 +8,4 @@ class EventRegistrationCommand:
     attendee_name: str
     attendee_email: str
     attendee_phone: str | None
+    status: str = "pending"

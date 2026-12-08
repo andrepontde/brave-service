@@ -23,6 +23,11 @@ class EventRegistrationCreate(BaseModel):
     attendee_phone: str | None = Field(default=None, max_length=50)
 
 
+class AdminBookingCreate(EventRegistrationCreate):
+    event_id: UUID
+    status: str = Field(default="pending", min_length=1, max_length=50)
+
+
 class EventbriteBooking(BookingCreate):
     source: str = "eventbrite"
 
