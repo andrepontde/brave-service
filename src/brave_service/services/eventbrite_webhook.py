@@ -13,7 +13,6 @@ from sqlalchemy.orm import Session
 from brave_service.database.models import Booking, Event
 
 
-_ORDER_PATH = re.compile(r"/v3/orders/([0-9]+)/?")
 _ATTENDEE_PATH = re.compile(r"/v3/events/([0-9]+)/attendees/([0-9]+)/?")
 
 
@@ -24,7 +23,12 @@ class EventbriteWebhookService:
     def handle(self, payload: dict[str, Any]) -> int:
         config = payload.get("config")
         action = config.get("action") if isinstance(config, dict) else None
-        if action not in {"attendee.updated", "order.placed"}:
+        if action == "order.placed":
+            raise ValueError(
+                "order.placed does not include attendee details; "
+                "configure an attendee.updated webhook"
+            )
+        if action != "attendee.updated":
             return 0
 
         resource_url = payload.get("api_url")
@@ -59,16 +63,14 @@ class EventbriteWebhookService:
         if event is None:
             raise LookupError("No local event is linked to this Eventbrite event")
 
-        order_id = resource.get("id") if action == "order.placed" else None
-        order_id = str(order_id) if order_id is not None else None
         created_or_updated = 0
 
         try:
             for attendee in attendees:
                 status = attendee.get("status")
-                if not isinstance(status, str):
-                    status = "attending" if action == "order.placed" else None
-                status = status.lower() if status else None
+                if not isinstance(status, str) or not status.strip():
+                    raise ValueError("Eventbrite attendee is missing its status")
+                status = status.strip().lower()
 
                 attendee_id = attendee.get("id")
                 if attendee_id is None:
@@ -80,8 +82,6 @@ class EventbriteWebhookService:
                     .filter(Booking.eventbrite_id == attendee_id)
                     .first()
                 )
-                if booking is None and status not in {"attending", "attended"}:
-                    continue
                 if booking is not None and booking.event_id != event.id:
                     raise ValueError(
                         "Eventbrite attendee is already linked to another event"
@@ -101,11 +101,9 @@ class EventbriteWebhookService:
                     raise ValueError("Eventbrite attendee is missing a name")
                 if not isinstance(email, str) or not email.strip():
                     raise ValueError("Eventbrite attendee is missing an email")
-                if status is None:
-                    raise ValueError("Eventbrite attendee is missing its status")
 
                 attendee_order_id = attendee.get("order_id")
-                booking_reference = str(attendee_order_id or order_id or attendee_id)
+                booking_reference = str(attendee_order_id or attendee_id)
                 booked_at = self._parse_datetime(
                     attendee.get("created") or resource.get("created")
                 )
@@ -170,17 +168,14 @@ class EventbriteWebhookService:
             raise ValueError("Invalid Eventbrite API URL")
 
         eventbrite_event_id: str | None = None
-        if action == "order.placed":
-            match = _ORDER_PATH.fullmatch(parsed_url.path)
-            if match is None:
-                raise ValueError("Order webhook must reference an Eventbrite order")
-        else:
-            match = _ATTENDEE_PATH.fullmatch(parsed_url.path)
-            if match is None:
-                raise ValueError(
-                    "Attendee webhook must reference an Eventbrite attendee"
-                )
-            eventbrite_event_id = match.group(1)
+        if action != "attendee.updated":
+            raise ValueError("Only attendee.updated webhooks are supported")
+        match = _ATTENDEE_PATH.fullmatch(parsed_url.path)
+        if match is None:
+            raise ValueError(
+                "Attendee webhook must reference an Eventbrite attendee"
+            )
+        eventbrite_event_id = match.group(1)
 
         token = os.getenv("EVENTBRITE_PRIVATE_TOKEN")
         if not token:

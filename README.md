@@ -86,10 +86,9 @@ rejects local registrations with HTTP 409 and directs attendees to Eventbrite.
 The backend uses `eventbrite_id` to associate paid attendees with the local
 event.
 
-Eventbrite webhooks notify the backend that an attendee/order changed; the
-backend then retrieves the attendee/order from Eventbrite's API before writing
-it to the database. Configure these values in `.env` (and keep them out of the
-frontend):
+Eventbrite webhooks notify the backend that an attendee changed; the backend
+then retrieves the attendee from Eventbrite's API before writing it to the
+database. Configure these values in `.env` (and keep them out of the frontend):
 
 ```dotenv
 EVENTBRITE_PRIVATE_TOKEN=your_eventbrite_private_token
@@ -104,9 +103,11 @@ https://your-api.example.com/api/v1/webhooks/eventbrite/<EVENTBRITE_WEBHOOK_SECR
 ```
 
 Subscribe to the `attendee.updated` action so the service can retrieve the
-specific attendee. `order.placed` is also accepted when its API response
-includes attendee records. The webhook URL secret protects the public callback;
-the private token authenticates the backend's Eventbrite API requests. A
-matching local event must already have its Eventbrite event ID configured.
-Duplicate webhook deliveries update the existing attendee booking rather than
-creating another one.
+specific attendee. `order.placed` only identifies an order and does not provide
+the attendee resource this service needs. The webhook URL secret protects the
+public callback; the private token authenticates the backend's Eventbrite API
+requests. A matching local event must already have its Eventbrite event ID
+configured. Duplicate webhook deliveries update the existing attendee booking
+rather than creating another one. The service stores the attendee's current
+Eventbrite status, including `unpaid` or `not attending`, so those records remain
+visible for review instead of being silently dropped.

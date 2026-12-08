@@ -16,6 +16,10 @@ ATTENDEE_WEBHOOK = {
         f"{EVENTBRITE_EVENT_ID}/attendees/987654321/"
     ),
 }
+ORDER_WEBHOOK = {
+    "config": {"action": "order.placed"},
+    "api_url": "https://www.eventbriteapi.com/v3/orders/456789123/",
+}
 
 
 @pytest.fixture
@@ -81,7 +85,7 @@ def test_attendee_webhook_saves_and_deduplicates_booking(
         assert bookings[0].eventbrite_metadata["action"] == "attendee.updated"
 
 
-def test_unpaid_attendee_does_not_create_booking(
+def test_unpaid_attendee_is_saved_with_eventbrite_status(
     engine,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -116,8 +120,18 @@ def test_unpaid_attendee_does_not_create_booking(
         db.add(event)
         db.commit()
 
-        assert EventbriteWebhookService(db).handle(ATTENDEE_WEBHOOK) == 0
-        assert db.scalars(select(Booking)).all() == []
+        assert EventbriteWebhookService(db).handle(ATTENDEE_WEBHOOK) == 1
+        bookings = db.scalars(select(Booking)).all()
+        assert len(bookings) == 1
+        assert bookings[0].eventbrite_id == "987654321"
+        assert bookings[0].status == "unpaid"
+
+
+def test_order_placed_webhook_explains_attendee_action_is_required(
+    db_session,
+) -> None:
+    with pytest.raises(ValueError, match="configure an attendee.updated webhook"):
+        EventbriteWebhookService(db_session).handle(ORDER_WEBHOOK)
 
 
 def test_webhook_rejects_non_eventbrite_api_urls() -> None:
