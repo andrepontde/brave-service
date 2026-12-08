@@ -11,9 +11,9 @@ from brave_service.api.v1.schemas.info_post import (
 )
 from brave_service.database.connection import get_db
 from brave_service.database.models import Admin
-from brave_service.services.info_post import (
+from brave_service.services.admin import (
     CreateInfoPostCommand,
-    InfoPostService,
+    AdminService,
     UpdateInfoPostCommand,
 )
 
@@ -43,7 +43,7 @@ def create_info_post(
     command = CreateInfoPostCommand(**new_post.model_dump())
     try:
         return InfoPostResponse.model_validate(
-            InfoPostService(db).create_info_post(command)
+            AdminService(db).create_info_post(command)
         )
     except RuntimeError as error:
         raise HTTPException(
@@ -63,7 +63,7 @@ def list_info_posts(
     try:
         return [
             InfoPostResponse.model_validate(post)
-            for post in InfoPostService(db).list_info_posts()
+            for post in AdminService(db).list_info_posts()
         ]
     except RuntimeError as error:
         raise HTTPException(
@@ -82,7 +82,7 @@ def get_info_post(
     current_admin: Admin = Depends(get_current_admin),
 ) -> InfoPostResponse:
     try:
-        post = InfoPostService(db).get_info_post(post_id)
+        post = AdminService(db).get_info_post(post_id)
         return InfoPostResponse.model_validate(post)
     except ValueError as error:
         raise _info_post_not_found(str(error)) from error
@@ -105,7 +105,7 @@ def update_info_post(
 ) -> InfoPostResponse:
     command = UpdateInfoPostCommand(**update_post.model_dump())
     try:
-        post = InfoPostService(db).update_info_post(post_id, command)
+        post = AdminService(db).update_info_post(post_id, command)
         return InfoPostResponse.model_validate(post)
     except ValueError as error:
         raise _info_post_not_found(str(error)) from error
@@ -126,7 +126,7 @@ def delete_info_post(
     current_admin: Admin = Depends(get_current_admin),
 ) -> None:
     try:
-        InfoPostService(db).delete_info_post(post_id)
+        AdminService(db).delete_info_post(post_id)
     except ValueError as error:
         raise _info_post_not_found(str(error)) from error
     except RuntimeError as error:
