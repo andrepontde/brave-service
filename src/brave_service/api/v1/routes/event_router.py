@@ -108,6 +108,10 @@ def update_event(
             venue=update_event.venue,
             status=update_event.status,
             eventbrite_metadata=update_event.eventbrite_metadata,
+            eventbrite_url=update_event.eventbrite_url,
+            eventbrite_url_is_set=(
+                "eventbrite_url" in update_event.model_fields_set
+            ),
         )
         return AdminService(db).update_event(event_id, command)
     except ValueError as error:

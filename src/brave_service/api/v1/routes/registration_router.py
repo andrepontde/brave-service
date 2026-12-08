@@ -9,6 +9,7 @@ from brave_service.api.v1.schemas.booking import (
 )
 from brave_service.database.connection import get_db
 from brave_service.services.registration import (
+    EventbriteCheckoutRequiredError,
     EventRegistrationCommand,
     EventRegistrationService,
 )
@@ -38,6 +39,11 @@ def register_for_event(
     try:
         booking = EventRegistrationService(db).register(command)
         return EventRegistrationResponse.model_validate(booking)
+    except EventbriteCheckoutRequiredError as error:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=str(error),
+        ) from error
     except ValueError as error:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

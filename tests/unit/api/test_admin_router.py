@@ -21,6 +21,7 @@ EVENT_ID = UUID("b1b8c5a5-07fc-4ccb-99e2-a7c93409e8a7")
 def event_request() -> dict[str, Any]:
 	return {
 		"eventbrite_id": "event-123",
+		"eventbrite_url": "https://www.eventbrite.com/e/community-meetup-123",
 		"name": "Community meetup",
 		"description": "An evening event",
 		"starts_at": "2026-10-01T18:00:00Z",
@@ -129,6 +130,7 @@ def event_detail() -> Event:
 	return Event(
 		id=EVENT_ID,
 		eventbrite_id="event-123",
+		eventbrite_url="https://www.eventbrite.com/e/community-meetup-123",
 		name="Community meetup",
 		description="An evening event",
 		starts_at=datetime.fromisoformat("2026-10-01T18:00:00+00:00"),
@@ -145,6 +147,7 @@ def event_update() -> dict[str, Any]:
 		"description": "An evening event",
 		"venue": "Main hall",
 		"status": "draft",
+		"eventbrite_url": "https://www.eventbrite.com/e/updated-community-meetup-123",
 	}
 
 
@@ -210,6 +213,7 @@ def test_get_event_returns_event(db_session: Mock) -> None:
 	assert response.json() == {
 		"id": str(EVENT_ID),
 		"eventbrite_id": "event-123",
+		"eventbrite_url": "https://www.eventbrite.com/e/community-meetup-123",
 		"name": "Community meetup",
 		"description": "An evening event",
 		"starts_at": "2026-10-01T18:00:00Z",
@@ -275,8 +279,29 @@ def test_update_event_returns_updated_event(db_session: Mock) -> None:
 	assert response.json()["status"] == "draft"
 	assert response.json()["venue"] == "Main hall"
 	assert response.json()["description"] == "An evening event"
+	assert response.json()["eventbrite_url"] == (
+		"https://www.eventbrite.com/e/updated-community-meetup-123"
+	)
 	db_session.commit.assert_called_once_with()
 	db_session.refresh.assert_called_once()
+
+
+def test_update_event_can_clear_eventbrite_url(db_session: Mock) -> None:
+	event = event_detail()
+	db_session.query.return_value.filter.return_value.first.return_value = event
+
+	response = asyncio.run(
+		send_event_request(
+			db_session,
+			"PUT",
+			EVENT_ID,
+			payload={"eventbrite_url": None},
+		)
+	)
+
+	assert response.status_code == 200
+	assert response.json()["eventbrite_url"] is None
+	db_session.commit.assert_called_once_with()
 
 
 def test_update_event_returns_not_found(db_session: Mock) -> None:

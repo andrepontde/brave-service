@@ -21,6 +21,7 @@ class CreateEventCommand:
 	venue: str | None
 	status: str
 	eventbrite_metadata: dict[str, Any] | None
+	eventbrite_url: str | None = None
 
 
 @dataclass(frozen=True)
@@ -39,6 +40,8 @@ class UpdateEventCommand:
 	venue: str | None
 	status: str | None
 	eventbrite_metadata: dict[str, Any] | None
+	eventbrite_url: str | None = None
+	eventbrite_url_is_set: bool = False
 
 
 @dataclass(frozen=True)

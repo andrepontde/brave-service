@@ -24,6 +24,7 @@ def test_event_create_accepts_all_supported_fields() -> None:
 
 	event = EventCreate(
 		eventbrite_id="event-123",
+		eventbrite_url="https://www.eventbrite.com/e/community-meetup-123",
 		name="Community meetup",
 		description="An evening event",
 		starts_at=starts_at,
@@ -34,6 +35,7 @@ def test_event_create_accepts_all_supported_fields() -> None:
 	)
 
 	assert event.eventbrite_id == "event-123"
+	assert event.eventbrite_url == "https://www.eventbrite.com/e/community-meetup-123"
 	assert event.name == "Community meetup"
 	assert event.description == "An evening event"
 	assert event.starts_at == starts_at
@@ -80,6 +82,24 @@ def test_event_create_rejects_an_empty_eventbrite_id() -> None:
 		)
 
 
+@pytest.mark.parametrize(
+	"eventbrite_url",
+	[
+		"http://www.eventbrite.com/e/community-meetup-123",
+		"not-a-url",
+	],
+)
+def test_event_create_rejects_invalid_eventbrite_urls(
+	eventbrite_url: str,
+) -> None:
+	with pytest.raises(ValidationError):
+		EventCreate(
+			eventbrite_url=eventbrite_url,
+			name="Community meetup",
+			starts_at=datetime(2026, 10, 1, 18, 0, tzinfo=timezone.utc),
+		)
+
+
 def test_event_update_allows_a_partial_update() -> None:
 	update = EventUpdate(name="Updated meetup")
 
@@ -87,6 +107,12 @@ def test_event_update_allows_a_partial_update() -> None:
 	assert update.description is None
 	assert update.starts_at is None
 	assert update.status is None
+
+
+def test_event_update_tracks_explicit_null_eventbrite_url() -> None:
+	update = EventUpdate.model_validate({"eventbrite_url": None})
+
+	assert "eventbrite_url" in update.model_fields_set
 
 
 def test_event_update_rejects_an_empty_status() -> None:
@@ -98,6 +124,7 @@ def test_event_response_reads_attributes_from_an_event_object() -> None:
 	event = SimpleNamespace(
 		id=UUID("b1b8c5a5-07fc-4ccb-99e2-a7c93409e8a7"),
 		eventbrite_id="event-123",
+		eventbrite_url="https://www.eventbrite.com/e/community-meetup-123",
 		name="Community meetup",
 		description=None,
 		starts_at=datetime(2026, 10, 1, 18, 0, tzinfo=timezone.utc),
@@ -111,4 +138,5 @@ def test_event_response_reads_attributes_from_an_event_object() -> None:
 
 	assert response.id == UUID("b1b8c5a5-07fc-4ccb-99e2-a7c93409e8a7")
 	assert response.name == "Community meetup"
+	assert response.eventbrite_url == "https://www.eventbrite.com/e/community-meetup-123"
 	assert response.eventbrite_metadata == {"source": "eventbrite"}

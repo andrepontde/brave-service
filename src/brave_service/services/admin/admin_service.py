@@ -53,13 +53,24 @@ class AdminService:
 
 	def update_event(self, event_id: UUID, command: UpdateEventCommand) -> Event:
 		event = self.get_event(event_id)
-		if not command.name and not command.description and not command.starts_at and not command.ends_at and not command.venue and not command.status and not command.eventbrite_metadata:
+		if not (
+			command.name
+			or command.description
+			or command.starts_at
+			or command.ends_at
+			or command.venue
+			or command.status
+			or command.eventbrite_metadata
+			or command.eventbrite_url_is_set
+		):
 			return event
 
 		# Merge the supplied fields onto the existing row so unchanged fields
 		# retain their previous values.
 		for field, value in admin_helpers.event_from_update(command).items():
-			if value is not None:
+			if value is not None or (
+				field == "eventbrite_url" and command.eventbrite_url_is_set
+			):
 				setattr(event, field, value)
 
 		try:

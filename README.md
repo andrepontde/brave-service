@@ -75,3 +75,38 @@ To install the dev dependencies:
 ```bash
 uv sync --dev
 ```
+
+## Eventbrite registrations
+
+The public registration endpoint remains available for free events. For a paid
+event, set the event's `eventbrite_id` to its Eventbrite event ID and
+`eventbrite_url` to its HTTPS checkout URL. The event-board should link its
+registration button to that URL. When `eventbrite_url` is set, the backend
+rejects local registrations with HTTP 409 and directs attendees to Eventbrite.
+The backend uses `eventbrite_id` to associate paid attendees with the local
+event.
+
+Eventbrite webhooks notify the backend that an attendee/order changed; the
+backend then retrieves the attendee/order from Eventbrite's API before writing
+it to the database. Configure these values in `.env` (and keep them out of the
+frontend):
+
+```dotenv
+EVENTBRITE_PRIVATE_TOKEN=your_eventbrite_private_token
+EVENTBRITE_WEBHOOK_SECRET=generate_a_long_random_secret
+```
+
+In Eventbrite, configure an HTTPS webhook endpoint using this URL, replacing
+the host and secret with your deployment values:
+
+```text
+https://your-api.example.com/api/v1/webhooks/eventbrite/<EVENTBRITE_WEBHOOK_SECRET>
+```
+
+Subscribe to the `attendee.updated` action so the service can retrieve the
+specific attendee. `order.placed` is also accepted when its API response
+includes attendee records. The webhook URL secret protects the public callback;
+the private token authenticates the backend's Eventbrite API requests. A
+matching local event must already have its Eventbrite event ID configured.
+Duplicate webhook deliveries update the existing attendee booking rather than
+creating another one.

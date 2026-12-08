@@ -10,6 +10,7 @@ def test_event_from_command_copies_every_event_field() -> None:
 	ends_at = datetime(2026, 10, 1, 20, 0, tzinfo=timezone.utc)
 	command = CreateEventCommand(
 		eventbrite_id="event-123",
+		eventbrite_url="https://www.eventbrite.com/e/community-meetup-123",
 		name="Community meetup",
 		description="An evening event",
 		starts_at=starts_at,
@@ -23,6 +24,7 @@ def test_event_from_command_copies_every_event_field() -> None:
 
 	assert isinstance(event, Event)
 	assert event.eventbrite_id == "event-123"
+	assert event.eventbrite_url == "https://www.eventbrite.com/e/community-meetup-123"
 	assert event.name == "Community meetup"
 	assert event.description == "An evening event"
 	assert event.starts_at == starts_at
@@ -35,6 +37,7 @@ def test_event_from_command_copies_every_event_field() -> None:
 def test_event_from_command_preserves_optional_none_values() -> None:
 	command = CreateEventCommand(
 		eventbrite_id=None,
+		eventbrite_url=None,
 		name="Community meetup",
 		description=None,
 		starts_at=datetime(2026, 10, 1, 18, 0, tzinfo=timezone.utc),
@@ -47,6 +50,7 @@ def test_event_from_command_preserves_optional_none_values() -> None:
 	event = event_from_command(command)
 
 	assert event.eventbrite_id is None
+	assert event.eventbrite_url is None
 	assert event.description is None
 	assert event.ends_at is None
 	assert event.venue is None

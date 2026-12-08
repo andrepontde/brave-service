@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from brave_service.database.connection import Base
 from brave_service.database.models import Booking, Event
 from brave_service.services.registration import (
+    EventbriteCheckoutRequiredError,
     EventRegistrationCommand,
     EventRegistrationService,
 )
@@ -85,6 +86,27 @@ def test_register_rejects_unknown_event(db_session: Mock) -> None:
     db_session.query.return_value.filter.return_value.first.return_value = None
 
     with pytest.raises(ValueError, match="Event not found"):
+        EventRegistrationService(db_session).register(registration_command())
+
+    db_session.add.assert_not_called()
+    db_session.commit.assert_not_called()
+
+
+def test_register_rejects_event_with_eventbrite_checkout(
+    db_session: Mock,
+) -> None:
+    event_with_checkout = event()
+    event_with_checkout.eventbrite_url = (
+        "https://www.eventbrite.com/e/community-meetup-123"
+    )
+    db_session.query.return_value.filter.return_value.first.return_value = (
+        event_with_checkout
+    )
+
+    with pytest.raises(
+        EventbriteCheckoutRequiredError,
+        match="Register for this event through Eventbrite",
+    ):
         EventRegistrationService(db_session).register(registration_command())
 
     db_session.add.assert_not_called()
