@@ -9,6 +9,10 @@ from brave_service.database.models import Booking, Event
 from .commands import EventRegistrationCommand
 
 
+class EventbriteCheckoutRequiredError(ValueError):
+    """Raised when an event must be registered for through Eventbrite."""
+
+
 class EventRegistrationService:
     def __init__(self, db: Session):
         self.db = db
@@ -27,6 +31,10 @@ class EventRegistrationService:
 
         if event is None:
             raise ValueError("Event not found")
+        if event.eventbrite_url:
+            raise EventbriteCheckoutRequiredError(
+                "Register for this event through Eventbrite"
+            )
 
         booking_id = uuid4()
         booking = Booking(

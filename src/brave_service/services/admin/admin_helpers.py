@@ -7,6 +7,7 @@ def event_from_command(command: CreateEventCommand) -> Event:
     """Create an Event model from a CreateEventCommand."""
     return Event(
         eventbrite_id=command.eventbrite_id,
+        eventbrite_url=command.eventbrite_url,
         name=command.name,
         description=command.description,
         starts_at=command.starts_at,
@@ -31,6 +32,7 @@ def event_from_update(command: UpdateEventCommand) -> dict[str, Any]:
         "venue": command.venue,
         "status": command.status,
         "eventbrite_metadata": command.eventbrite_metadata,
+        "eventbrite_url": command.eventbrite_url,
     }
 
 

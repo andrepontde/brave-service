@@ -69,6 +69,24 @@ def test_registration_returns_not_found_for_unknown_event(
     assert response.json()["detail"] == "Event not found"
 
 
+def test_registration_conflicts_when_event_has_eventbrite_url(
+    db_session: Mock,
+) -> None:
+    db_session.query.return_value.filter.return_value.first.return_value = Event(
+        id=EVENT_ID,
+        name="Paid community event",
+        starts_at=datetime(2026, 10, 1, 18, 0, tzinfo=timezone.utc),
+        eventbrite_url="https://www.eventbrite.com/e/paid-community-event-123",
+    )
+
+    response = asyncio.run(send_registration_request(db_session))
+
+    assert response.status_code == 409
+    assert response.json()["detail"] == "Register for this event through Eventbrite"
+    db_session.add.assert_not_called()
+    db_session.commit.assert_not_called()
+
+
 def test_registration_rejects_invalid_event_uuid(db_session: Mock) -> None:
     response = asyncio.run(send_registration_request(db_session, "not-a-uuid"))
 

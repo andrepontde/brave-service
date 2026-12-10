@@ -37,6 +37,26 @@ def _event_not_found(detail: str) -> HTTPException:
     )
 
 
+@event_router.get(
+    "/events",
+    response_model=list[EventResponse],
+)
+def list_events(
+    db: Session = Depends(get_db),
+    current_admin: Admin = Depends(get_current_admin),
+) -> list[EventResponse]:
+    try:
+        return [
+            EventResponse.model_validate(event)
+            for event in AdminService(db).list_events()
+        ]
+    except RuntimeError as error:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=str(error),
+        ) from error
+
+
 # Create a new event. Returns the created event.
 @event_router.post(
     "/event",
@@ -108,6 +128,10 @@ def update_event(
             venue=update_event.venue,
             status=update_event.status,
             eventbrite_metadata=update_event.eventbrite_metadata,
+            eventbrite_url=update_event.eventbrite_url,
+            eventbrite_url_is_set=(
+                "eventbrite_url" in update_event.model_fields_set
+            ),
         )
         return AdminService(db).update_event(event_id, command)
     except ValueError as error:
