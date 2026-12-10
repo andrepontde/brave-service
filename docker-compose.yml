@@ -1,5 +1,6 @@
 services:
   db:
+    container_name: brave-service-db
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
@@ -17,6 +18,7 @@ services:
       retries: 10
 
   app:
+    container_name: brave-service-app
     build:
       context: .
     restart: unless-stopped
