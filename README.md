@@ -53,13 +53,6 @@ To run the backend daemon:
 uv run fastapi dev src/brave_service/main.py
 ```
 
-The React/Vite app lives in `../brave-ui`. Its development server proxies API
-requests to `http://127.0.0.1:8000`. When hosting the UI on a separate origin,
-set `CORS_ORIGINS` to a comma-separated list of trusted UI origins.
-Published community notes are available publicly at `/api/v1/info-posts`;
-creating, updating, and deleting notes remains restricted to administrators.
-
-
 To create an administrator account, run the private provisioning command from
 a trusted machine with access to the configured database:
 
