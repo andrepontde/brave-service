@@ -66,3 +66,16 @@ class EventResponse(BaseModel):
     venue: str | None
     status: str
     eventbrite_metadata: dict[str, Any] | None
+
+
+class PublicEventResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    eventbrite_url: str | None
+    name: str
+    description: str | None
+    starts_at: datetime
+    ends_at: datetime | None
+    venue: str | None
+    status: str
