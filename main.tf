@@ -14,25 +14,21 @@ provider "aws" {
 }
 
 variable "aws_region" {
-  description = "AWS Academy lab region."
   type        = string
   default     = "us-east-1"
 }
 
 variable "api_instance_type" {
-  description = "EC2 instance type for the API."
   type        = string
   default     = "t3.micro"
 }
 
 variable "frontend_origin" {
-  description = "Browser origin allowed to call the API."
   type        = string
-  default     = "https://andrepontde.github.io"
+  default     = "http://prod.brave.andrepont.dev"
 }
 
 variable "database_password" {
-  description = "Password for the PostgreSQL database."
   type        = string
   sensitive   = true
 
@@ -43,7 +39,6 @@ variable "database_password" {
 }
 
 variable "jwt_secret_key" {
-  description = "Secret used to sign API authentication tokens."
   type        = string
   sensitive   = true
 
@@ -69,24 +64,8 @@ data "aws_subnets" "default" {
   }
 }
 
-data "aws_ami" "ubuntu" {
-  most_recent = true
-  owners      = ["099720109477"]
-
-  filter {
-    name   = "name"
-    values = ["ubuntu/images/hvm-ssd-gp3/ubuntu-noble-24.04-amd64-server-*"]
-  }
-
-  filter {
-    name   = "architecture"
-    values = ["x86_64"]
-  }
-
-  filter {
-    name   = "virtualization-type"
-    values = ["hvm"]
-  }
+data "aws_ssm_parameter" "ubuntu_ami" {
+  name = "/aws/service/canonical/ubuntu/server/24.04/stable/current/amd64/hvm/ebs-gp3/ami-id"
 }
 
 resource "aws_security_group" "api" {
@@ -168,17 +147,16 @@ resource "aws_db_instance" "database" {
 }
 
 resource "aws_instance" "api" {
-  ami                         = data.aws_ami.ubuntu.id
+  ami                         = data.aws_ssm_parameter.ubuntu_ami.value
   instance_type               = var.api_instance_type
   subnet_id                   = data.aws_subnets.default.ids[0]
   vpc_security_group_ids      = [aws_security_group.api.id]
-  associate_public_ip_address = true
+  associate_public_ip_address = false
 
   root_block_device {
-    volume_size           = 20
-    volume_type           = "gp3"
-    encrypted             = true
-    delete_on_termination = true
+    volume_size = 20
+    volume_type = "gp3"
+    encrypted   = true
   }
 
   user_data = <<-SCRIPT
@@ -197,7 +175,7 @@ resource "aws_instance" "api" {
     cat > /etc/brave-service.env <<'ENV'
     DATABASE_URL=postgresql+psycopg://brave_service:${var.database_password}@${aws_db_instance.database.address}:5432/brave_service
     JWT_SECRET_KEY=${var.jwt_secret_key}
-    CORS_ORIGINS=${var.frontend_origin},http://localhost:5173,http://127.0.0.1:5173
+    CORS_ORIGINS=${var.frontend_origin}
     ENV
     chmod 600 /etc/brave-service.env
 
@@ -232,8 +210,6 @@ resource "aws_instance" "api" {
     systemctl daemon-reload
     systemctl enable --now brave-service
   SCRIPT
-
-  depends_on = [aws_db_instance.database]
 
   tags = {
     Name = "brave-service-api"
