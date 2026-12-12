@@ -161,7 +161,7 @@ resource "aws_instance" "api" {
 
   user_data = <<-SCRIPT
     #!/bin/bash
-    set -euo pipefail
+    set -euxo pipefail
     export DEBIAN_FRONTEND=noninteractive
 
     apt-get update
