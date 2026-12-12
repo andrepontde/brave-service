@@ -1,0 +1,106 @@
+name: Create Brave Service
+
+on:
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: brave-service-terraform
+  cancel-in-progress: false
+
+jobs:
+  create:
+    runs-on: ubuntu-latest
+    environment: aws-academy
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION || 'us-east-1' }}
+      TF_VAR_aws_region: ${{ vars.AWS_REGION || 'us-east-1' }}
+      TF_VAR_api_instance_type: ${{ vars.API_INSTANCE_TYPE || 't3.micro' }}
+      TF_VAR_frontend_origin: ${{ vars.FRONTEND_ORIGIN || 'http://prod.brave.andrepont.dev' }}
+      TF_VAR_database_password: ${{ secrets.DATABASE_PASSWORD }}
+      TF_VAR_jwt_secret_key: ${{ secrets.JWT_SECRET_KEY }}
+      STATE_ENCRYPTION_PASSPHRASE: ${{ secrets.STATE_ENCRYPTION_PASSPHRASE }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Require main branch
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "Run this workflow from main."
+          exit 1
+
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Check required secrets
+        run: |
+          test -n "$STATE_ENCRYPTION_PASSPHRASE" || {
+            echo "Set the STATE_ENCRYPTION_PASSPHRASE Actions secret."
+            exit 1
+          }
+          test -n "$TF_VAR_database_password" || {
+            echo "Set the DATABASE_PASSWORD Actions secret."
+            exit 1
+          }
+          test -n "$TF_VAR_jwt_secret_key" || {
+            echo "Set the JWT_SECRET_KEY Actions secret."
+            exit 1
+          }
+
+      - name: Ensure no deployment is already tracked
+        run: |
+          count=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=brave-service-terraform-state&per_page=100" --jq '.artifacts | length')
+          if [ "$count" -ne 0 ]; then
+            echo "A deployment state artifact already exists. Run Destroy before creating another deployment. If that artifact is expired, recover the resources manually first."
+            exit 1
+          fi
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+          aws-region: ${{ vars.AWS_REGION || 'us-east-1' }}
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v3
+
+      - name: Initialize Terraform state
+        run: terraform init -input=false
+
+      - name: Validate and create infrastructure
+        run: |
+          terraform validate
+          terraform plan -input=false -out=tfplan
+          terraform apply -input=false -auto-approve tfplan
+
+      - name: Encrypt Terraform state for transfer to Destroy workflow
+        if: always()
+        run: |
+          if [ -f terraform.tfstate ]; then
+            openssl enc -aes-256-cbc -pbkdf2 -salt \
+              -in terraform.tfstate \
+              -out terraform.tfstate.enc \
+              -pass env:STATE_ENCRYPTION_PASSPHRASE
+          else
+            echo "Terraform did not create a state file; there is no state artifact to upload."
+          fi
+
+      - name: Upload encrypted Terraform state
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: brave-service-terraform-state
+          path: terraform.tfstate.enc
+          if-no-files-found: ignore
+          retention-days: 90
+
+      - name: Report API address
+        if: success()
+        run: |
+          echo "### Brave Service is being created" >> "$GITHUB_STEP_SUMMARY"
+          echo "API: $(terraform output -raw api_url)/api/v1" >> "$GITHUB_STEP_SUMMARY"
+          echo "EC2 user data installs the app, applies migrations, and starts Uvicorn." >> "$GITHUB_STEP_SUMMARY"
