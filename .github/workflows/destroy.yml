@@ -24,7 +24,7 @@ jobs:
       AWS_REGION: ${{ vars.AWS_REGION || 'us-east-1' }}
       TF_VAR_aws_region: ${{ vars.AWS_REGION || 'us-east-1' }}
       TF_VAR_api_instance_type: ${{ vars.API_INSTANCE_TYPE || 't3.micro' }}
-      TF_VAR_frontend_origin: ${{ vars.FRONTEND_ORIGIN || 'https://andrepontde.github.io' }}
+      TF_VAR_frontend_origin: ${{ vars.FRONTEND_ORIGIN || 'http://prod.brave.andrepont.dev' }}
       TF_VAR_database_password: ${{ secrets.DATABASE_PASSWORD }}
       TF_VAR_jwt_secret_key: ${{ secrets.JWT_SECRET_KEY }}
       STATE_ENCRYPTION_PASSPHRASE: ${{ secrets.STATE_ENCRYPTION_PASSPHRASE }}

@@ -179,6 +179,10 @@ resource "aws_instance" "api" {
     ENV
     chmod 600 /etc/brave-service.env
 
+    set -a
+    . /etc/brave-service.env
+    set +a
+
     for attempt in $(seq 1 120); do
       if pg_isready -h ${aws_db_instance.database.address} -p 5432; then
         break
