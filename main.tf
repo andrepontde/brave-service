@@ -48,6 +48,18 @@ variable "jwt_secret_key" {
   }
 }
 
+variable "eventbrite_private_token" {
+  type      = string
+  sensitive = true
+  default   = ""
+}
+
+variable "eventbrite_webhook_secret" {
+  type      = string
+  sensitive = true
+  default   = ""
+}
+
 data "aws_vpc" "default" {
   default = true
 }
@@ -161,7 +173,7 @@ resource "aws_instance" "api" {
 
   user_data = <<-SCRIPT
     #!/bin/bash
-    set -euxo pipefail
+    set -euo pipefail
     export DEBIAN_FRONTEND=noninteractive
 
     apt-get update
@@ -170,14 +182,21 @@ resource "aws_instance" "api" {
 
     git clone --branch main https://github.com/andrepontde/brave-service.git /opt/brave-service
     cd /opt/brave-service
+    export UV_PYTHON=/usr/bin/python3.12
     /usr/local/bin/uv sync --locked --no-dev
 
     cat > /etc/brave-service.env <<'ENV'
     DATABASE_URL=postgresql+psycopg://brave_service:${var.database_password}@${aws_db_instance.database.address}:5432/brave_service
     JWT_SECRET_KEY=${var.jwt_secret_key}
     CORS_ORIGINS=${var.frontend_origin}
+    EVENTBRITE_PRIVATE_TOKEN=${var.eventbrite_private_token}
+    EVENTBRITE_WEBHOOK_SECRET=${var.eventbrite_webhook_secret}
     ENV
     chmod 600 /etc/brave-service.env
+
+    set -a
+    . /etc/brave-service.env
+    set +a
 
     for attempt in $(seq 1 120); do
       if pg_isready -h ${aws_db_instance.database.address} -p 5432; then

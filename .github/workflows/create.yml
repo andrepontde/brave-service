@@ -19,9 +19,11 @@ jobs:
       AWS_REGION: ${{ vars.AWS_REGION || 'us-east-1' }}
       TF_VAR_aws_region: ${{ vars.AWS_REGION || 'us-east-1' }}
       TF_VAR_api_instance_type: ${{ vars.API_INSTANCE_TYPE || 't3.micro' }}
-      TF_VAR_frontend_origin: ${{ vars.FRONTEND_ORIGIN || 'https://andrepontde.github.io' }}
+      TF_VAR_frontend_origin: ${{ vars.FRONTEND_ORIGIN || 'https://production.brave.ui.andrepont.dev' }}
       TF_VAR_database_password: ${{ secrets.DATABASE_PASSWORD }}
       TF_VAR_jwt_secret_key: ${{ secrets.JWT_SECRET_KEY }}
+      TF_VAR_eventbrite_private_token: ${{ secrets.EVENTBRITE_PRIVATE_TOKEN }}
+      TF_VAR_eventbrite_webhook_secret: ${{ secrets.EVENTBRITE_WEBHOOK_SECRET }}
       STATE_ENCRYPTION_PASSPHRASE: ${{ secrets.STATE_ENCRYPTION_PASSPHRASE }}
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -46,6 +48,14 @@ jobs:
           }
           test -n "$TF_VAR_jwt_secret_key" || {
             echo "Set the JWT_SECRET_KEY Actions secret."
+            exit 1
+          }
+          test -n "$TF_VAR_eventbrite_private_token" || {
+            echo "Set the EVENTBRITE_PRIVATE_TOKEN Actions secret."
+            exit 1
+          }
+          test -n "$TF_VAR_eventbrite_webhook_secret" || {
+            echo "Set the EVENTBRITE_WEBHOOK_SECRET Actions secret."
             exit 1
           }
 
